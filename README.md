@@ -44,7 +44,7 @@ _✨ 拖入 PNG → 小尺寸优先 → 自动补齐七个尺寸，打包成一�
 > [!TIP]
 > 双击即用，不需要安装；网页版把 `ico-generator.html` 存下来随时能开，两者功能完全一致。
 
-1. 打开 [Releases](https://github.com/kresepons/IcoForge/releases/latest)，下载 `ICO生成器.exe` 到任意目录；网页版可另存仓库里的 `ico-generator.html`。
+1. 打开 [Releases](https://github.com/kresepons/IcoForge/releases/latest)，下载 `IcoGenerator.exe` 到任意目录；网页版可另存仓库里的 `ico-generator.html`。
 2. 双击运行，把 PNG 拖进窗口顶部的拖放区：可以只拖一张 1024×1024 大图，也可以把成套小图（16 / 24 / 32 / 48 / 64 / 128 / 256）一起拖进来。
 3. 右侧实时预览每个尺寸的缩略图与来源（`原图 N×N` / `由 N×N 缩小` / `缺少来源`），在卡片上还能看到每张图「用于 …」或「暂未用到」，按需取消勾选某些尺寸。
 4. 填好文件名，点「生成并下载 .ico」；桌面版会弹出「另存为」对话框，确认后保存。
@@ -105,7 +105,7 @@ dotnet build -c Release
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -p:DebugSymbols=false -o publish
 ```
 
-产物为 `app\publish\IcoGenerator.exe`（单文件自包含，约 66 MB），复制到仓库根目录并改名为 `ICO生成器.exe` 即与 Release 附件一致。
+产物为 `app\publish\IcoGenerator.exe`（单文件自包含，约 66 MB），可直接分发或作为 Release 附件上传。
 
 重新生成应用图标（可选，需 `pip install pillow`）：
 
@@ -123,7 +123,6 @@ ICO生成器.exe --selftest <输出目录>
 
 ```
 ico-generator.html        网页版主程序：图片池、尺寸匹配、ICO 编码与界面（单文件）
-ICO生成器.exe             桌面版单文件程序（随 Release 分发，不入库）
 app/
     IcoGen.csproj         .NET 8 WinForms + WebView2 工程文件
     Program.cs            桌面壳：窗口、下载另存为、--selftest 自检入口
