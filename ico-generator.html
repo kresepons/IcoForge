@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>ICO 生成器 · 多尺寸图标打包</title>
+<style>
+  :root{
+    --ink:#1b2030;
+    --muted:#64708a;
+    --line:#e4e7f0;
+    --accent:#4f46e5;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 480px at 6% -12%, #e0e7ff 0%, rgba(224,231,255,0) 62%),
+      radial-gradient(760px 460px at 102% -4%, #dbeafe 0%, rgba(219,234,254,0) 58%),
+      #f4f5f9;
+    min-height:100vh;
+    padding:34px 24px 64px;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button,input,select{font:inherit;color:inherit}
+  .wrap{max-width:1120px;margin:0 auto}
+
+  /* 顶部 */
+  .top{display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+  .logo{
+    width:46px;height:46px;border-radius:14px;flex:none;
+    background:linear-gradient(145deg,#2e2a5e,#141230);
+    display:grid;place-items:center;color:#fff;
+    box-shadow:0 10px 22px -8px rgba(30,27,75,.75);
+  }
+  .top h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.3px}
+  .top .sub{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+  .local{
+    margin-left:auto;display:flex;align-items:center;gap:6px;
+    font-size:12.5px;color:#4b5a7a;
+    background:rgba(255,255,255,.72);border:1px solid var(--line);
+    padding:7px 13px;border-radius:999px;backdrop-filter:blur(6px);
+  }
+
+  /* 布局 */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 368px;gap:22px;align-items:start}
+  .main-col{display:grid;gap:16px;min-width:0}
+
+  /* 添加区 */
+  .dropzone{
+    position:relative;border:1.5px dashed #c9cfe2;border-radius:16px;
+    background:linear-gradient(180deg,#fbfcff 0%,#f3f5ff 100%);
+    min-height:206px;display:flex;align-items:center;justify-content:center;
+    padding:24px 18px;cursor:pointer;outline:none;text-align:center;
+    transition:border-color .18s,background .18s;
+  }
+  .dropzone:hover,.dropzone:focus-visible{border-color:#818cf8;background:linear-gradient(180deg,#f8f9ff 0%,#eef1ff 100%)}
+  .dropzone.compact{min-height:0;padding:12px 16px}
+  .dropzone.compact .dz-full{display:none}
+  .dropzone:not(.compact) .dz-mini{display:none}
+  .dz-empty{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+  .dz-full svg{color:#8f98b3;margin-bottom:8px}
+  .dz-title{margin:0;font-size:14.5px;font-weight:700;color:#333d5a}
+  .dz-sub{margin:5px 0 0;font-size:12.5px;color:#7c86a0}
+  .dz-mini{flex-direction:row;align-items:center;gap:10px;text-align:left}
+  .dz-mini svg{color:#7c86a0;flex:none}
+  .dz-mini .dz-title{font-size:13px;font-weight:600;color:#4b5675}
+  .dz-mini .dz-sub{margin-top:2px;font-size:12px}
+
+  .size-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:15px;max-width:540px}
+  .chip{
+    font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;
+    padding:3px 9px;border-radius:999px;
+    background:#eef2ff;color:#4338ca;border:1px solid #e0e7ff;
+  }
+  .chip.big{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .chip-sep{font-size:11px;color:#9aa3b8;padding:0 2px}
+
+  /* 警告 */
+  .warnings{display:grid;gap:8px}
+  .warnings:empty{display:none}
+  .alert{
+    display:flex;gap:10px;align-items:flex-start;
+    background:#fffbeb;border:1px solid #fcd34d;border-radius:13px;padding:11px 12px;color:#854d0e;
+  }
+  .alert > svg{flex:none;margin-top:1px;color:#d97706}
+  .alert-body{min-width:0;flex:1}
+  .alert-title{margin:0;font-size:13px;font-weight:700;color:#92400e;line-height:1.5;word-break:break-word}
+  .alert-sub{margin:3px 0 0;font-size:12px;line-height:1.55;color:#a16207;word-break:break-word}
+  .alert-x{
+    flex:none;width:22px;height:22px;border-radius:50%;border:0;background:transparent;
+    color:#b45309;cursor:pointer;display:grid;place-items:center;padding:0;
+  }
+  .alert-x:hover{background:rgba(217,119,6,.14)}
+
+  /* 已添加的图片 */
+  .pool-head{display:flex;align-items:baseline;gap:10px;margin:2px 4px 10px}
+  .pool-head h2{margin:0;font-size:14.5px;font-weight:700}
+  .pool-count{font-size:12px;color:#8a93a8;font-variant-numeric:tabular-nums}
+  .pool-rule{margin-left:auto;font-size:12px;color:#6b7690}
+  .pool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .pool-empty{
+    grid-column:1/-1;border:1.5px dashed #d5daeb;border-radius:15px;
+    padding:22px 16px;text-align:center;font-size:12.5px;color:#7c86a0;
+    background:rgba(255,255,255,.55);line-height:1.6;
+  }
+  .img-card{
+    position:relative;display:flex;gap:12px;align-items:center;min-width:0;
+    background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 26px -20px rgba(16,24,40,.2);
+  }
+  .img-card .thumb{
+    width:56px;height:56px;flex:none;border-radius:10px;border:1px solid #e3e7f0;overflow:hidden;
+    display:grid;place-items:center;background-color:#fff;
+    background-image:repeating-conic-gradient(#e9ecf3 0 25%,#ffffff 0 50%);background-size:10px 10px;
+  }
+  .img-card .thumb img{max-width:100%;max-height:100%;display:block}
+  .card-info{min-width:0;flex:1;padding-right:14px}
+  .card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .card-dim{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums;color:#222a40}
+  .card-role{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;white-space:nowrap}
+  .role-icon{background:#eef2ff;color:#4338ca}
+  .role-src{background:#f1f5f9;color:#475569}
+  .card-name{margin:3px 0 0;font-size:12px;color:#6b7690;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-use{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:#0f766e;font-variant-numeric:tabular-nums}
+  .card-use.unused{color:#9aa3b5}
+  .remove{
+    position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;
+    border:1px solid #e4e7f0;background:#fff;display:grid;place-items:center;
+    cursor:pointer;color:#7b8499;transition:.15s;padding:0;
+  }
+  .remove:hover{color:#dc2626;border-color:#fca5a5;background:#fef2f2}
+
+  /* 右侧结果面板 */
+  .panel{
+    position:sticky;top:26px;min-width:0;
+    background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 16px 16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 18px 40px -26px rgba(16,24,40,.25);
+  }
+  .panel h2{margin:0 2px;font-size:15.5px;font-weight:700}
+  .pdesc{margin:5px 2px 12px;font-size:12px;line-height:1.6;color:#6b7690}
+
+  .size-list{display:grid;gap:1px;margin:0 -6px}
+  .size-row{display:flex;align-items:center;gap:9px;padding:6px;border-radius:11px;transition:background .15s}
+  .size-row:hover{background:#f7f8fc}
+  .size-row input[type="checkbox"]{width:15px;height:15px;accent-color:#4f46e5;cursor:pointer;flex:none;margin:0}
+  .size-row input[type="checkbox"]:disabled{cursor:not-allowed}
+  .size-label{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;width:64px;flex:none;color:#2a3247}
+  .size-thumb{
+    width:52px;height:52px;flex:none;border-radius:9px;border:1px solid #edf0f6;background:#f6f7fb;
+    display:grid;place-items:center;overflow:hidden;
+  }
+  .size-thumb canvas{display:block}
+  .size-thumb .none{font-size:11px;color:#b3bacb}
+  .size-src{margin-left:auto;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;flex:none}
+  .src-exact{background:#eef2ff;color:#4338ca}
+  .src-scaled{background:#ccfbf1;color:#0f766e}
+  .src-miss{background:#f1f2f6;color:#9aa3b5}
+  .size-row.off .size-label,.size-row.off .size-thumb,.size-row.off .size-src{opacity:.55}
+
+  .hint-warn{
+    display:none;margin:10px 2px 0;font-size:12px;line-height:1.55;
+    color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;
+  }
+  .hint-warn.show{display:block}
+
+  .panel-foot{margin-top:12px;padding-top:14px;border-top:1px solid #eef0f6}
+  .file-label{display:block;font-size:12px;color:#6b7690;margin:0 2px 6px}
+  .file-field{
+    display:flex;align-items:center;border:1px solid var(--line);border-radius:11px;
+    background:#fafbff;padding:0 10px;transition:border-color .15s,box-shadow .15s;
+  }
+  .file-field:focus-within{border-color:#818cf8;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .file-field input{flex:1;border:0;background:transparent;outline:none;padding:9px 0;font-size:13.5px;min-width:0}
+  .file-field .ext{font-size:13px;color:#8a93a8;flex:none;padding-left:4px}
+
+  .download{
+    width:100%;margin-top:11px;border:0;border-radius:12px;padding:12px 16px;
+    font-size:14.5px;font-weight:700;letter-spacing:.3px;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,#6366f1,#4f46e5);
+    box-shadow:0 10px 22px -10px rgba(79,70,229,.7);
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .12s,box-shadow .12s,filter .12s;
+  }
+  .download:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 14px 26px -10px rgba(79,70,229,.75)}
+  .download:active:not(:disabled){transform:translateY(0)}
+  .download:disabled{cursor:not-allowed;background:#dfe3ee;color:#98a1b6;box-shadow:none}
+  .summary{margin:10px 2px 0;font-size:12px;color:#6b7690;line-height:1.55;min-height:18px}
+
+  /* 拖拽遮罩 */
+  .overlay{
+    position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(31,36,66,.34);backdrop-filter:blur(3px);pointer-events:none;
+  }
+  .overlay.show{display:flex}
+  .overlay-box{
+    background:rgba(255,255,255,.97);border:2px dashed #818cf8;border-radius:22px;
+    padding:34px 46px;text-align:center;max-width:90vw;
+    box-shadow:0 30px 70px -24px rgba(30,27,75,.5);
+  }
+  .overlay-box svg{color:#6366f1}
+  .overlay-box p{margin:14px 0 0;font-size:17px;font-weight:700;color:#252c44}
+  .overlay-box span{display:block;margin-top:8px;font-size:12.5px;color:#6b7690;line-height:1.7}
+
+  .toast{
+    position:fixed;left:50%;bottom:30px;z-index:70;
+    transform:translate(-50%,16px);opacity:0;pointer-events:none;
+    background:#1f2438;color:#fff;font-size:13px;padding:10px 18px;border-radius:999px;
+    box-shadow:0 16px 34px -12px rgba(15,20,40,.55);
+    transition:opacity .22s,transform .22s;max-width:86vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr}
+    .panel{position:static}
+  }
+  @media (max-width:560px){
+    body{padding:22px 14px 48px}
+    .local{margin-left:0}
+    .pool-rule{display:none}
+    .pool-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.6" y="2.6" width="11" height="11" rx="2.4" stroke="#a5b4fc" stroke-width="1.6"/><rect x="10.1" y="10.1" width="7.7" height="7.7" rx="1.8" fill="#f59e0b"/><rect x="16.4" y="16.4" width="4.2" height="4.2" rx="1" fill="#fff"/></svg>
+    </div>
+    <div>
+      <h1>ICO 生成器</h1>
+      <p class="sub">拖入 PNG，自动按尺寸匹配、补齐，并打包成一个多尺寸的 .ico 图标文件</p>
+    </div>
+    <div class="local">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      图片只在本机处理，不会上传
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="main-col">
+      <!-- 添加区 -->
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="添加 PNG 图片：拖入或点击选择">
+        <div class="dz-empty dz-full">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+          <p class="dz-title">把 PNG 拖到这里，或点击选择</p>
+          <p class="dz-sub">可一次拖入多张 · 只接受正方形 PNG</p>
+          <div class="size-chips" aria-hidden="true">
+            <span class="chip">16</span><span class="chip">24</span><span class="chip">32</span><span class="chip">48</span><span class="chip">64</span><span class="chip">128</span><span class="chip">256</span>
+            <span class="chip-sep">以及大图源</span>
+            <span class="chip big">512</span><span class="chip big">1024</span>
+          </div>
+        </div>
+        <div class="dz-empty dz-mini">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+          <div>
+            <p class="dz-title">继续拖入，或点击添加图片</p>
+            <p class="dz-sub">可一次多张 · 自动按实际尺寸匹配</p>
+          </div>
+        </div>
+      </div>
+      <input id="fileInput" type="file" accept=".png,image/png" multiple hidden>
+
+      <!-- 警告区 -->
+      <div class="warnings" id="warnings" aria-live="polite"></div>
+
+      <!-- 已添加的图片 -->
+      <section class="pool">
+        <div class="pool-head">
+          <h2>已添加的图片</h2>
+          <span class="pool-count" id="poolCount">0 张</span>
+          <span class="pool-rule">尺寸越小，优先级越高</span>
+        </div>
+        <div class="pool-grid" id="poolGrid"></div>
+      </section>
+    </div>
+
+    <aside class="panel">
+      <h2>打包结果</h2>
+      <p class="pdesc">勾选要打包的尺寸。每个尺寸优先用它自己的原图；没有原图时，由比它大的图里最小的那张缩小而来（小图不会放大）。</p>
+      <div class="size-list" id="sizeList"></div>
+      <p class="hint-warn" id="missingHint"></p>
+      <div class="panel-foot">
+        <label class="file-label" for="filename">文件名</label>
+        <div class="file-field">
+          <input id="filename" type="text" value="icon" spellcheck="false" autocomplete="off">
+          <span class="ext">.ico</span>
+        </div>
+        <button id="downloadBtn" class="download" type="button" disabled>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+          生成并下载 .ico
+        </button>
+        <p id="summary" class="summary">先拖入图片，才能开始打包</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="overlay" class="overlay" aria-hidden="true">
+  <div class="overlay-box">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+    <p>松开鼠标，添加图片</p>
+    <span>支持一次拖入多张，按实际尺寸自动匹配<br>尺寸越小优先级越高，尺寸不对会给出警告</span>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ico-core：纯编码函数，不碰 DOM（便于单独测试） -->
+<script id="ico-core">
+/* 把 canvas 的 RGBA 像素编码成 ICO 内嵌的 32 位 BMP（DIB）数据 */
+function encodeBmpDib(imageData, size) {
+  var d = imageData.data;
+  var xorSize = size * 4 * size;
+  var maskRow = ((size + 31) >> 5) << 2;
+  var maskSize = maskRow * size;
+  var buf = new ArrayBuffer(40 + xorSize + maskSize);
+  var dv = new DataView(buf);
+  dv.setUint32(0, 40, true);          // biSize
+  dv.setInt32(4, size, true);         // biWidth
+  dv.setInt32(8, size * 2, true);     // biHeight = XOR + AND
+  dv.setUint16(12, 1, true);          // biPlanes
+  dv.setUint16(14, 32, true);         // biBitCount
+  dv.setUint32(16, 0, true);          // BI_RGB
+  dv.setUint32(20, xorSize + maskSize, true); // biSizeImage
+  var u8 = new Uint8Array(buf);
+  var p = 40;
+  for (var y = size - 1; y >= 0; y--) {
+    for (var x = 0; x < size; x++) {
+      var i = (y * size + x) * 4;
+      u8[p++] = d[i + 2]; // B
+      u8[p++] = d[i + 1]; // G
+      u8[p++] = d[i];     // R
+      u8[p++] = d[i + 3]; // A
+    }
+  }
+  var maskStart = 40 + xorSize;
+  for (var yy = size - 1; yy >= 0; yy--) {
+    var rowOff = maskStart + (size - 1 - yy) * maskRow;
+    for (var xx = 0; xx < size; xx++) {
+      if (d[(yy * size + xx) * 4 + 3] < 128) {
+        u8[rowOff + (xx >> 3)] |= (0x80 >> (xx & 7));
+      }
+    }
+  }
+  return u8;
+}
+
+/* 把若干 {size, data:Uint8Array} 组装成 .ico 文件字节 */
+function buildIco(entries) {
+  var count = entries.length;
+  var header = 6 + 16 * count;
+  var total = header;
+  for (var i = 0; i < count; i++) total += entries[i].data.length;
+  var out = new Uint8Array(total);
+  var dv = new DataView(out.buffer);
+  dv.setUint16(0, 0, true);     // reserved
+  dv.setUint16(2, 1, true);     // type = ICO
+  dv.setUint16(4, count, true); // count
+  var off = header;
+  for (var k = 0; k < count; k++) {
+    var e = entries[k];
+    var p = 6 + k * 16;
+    out[p] = e.size >= 256 ? 0 : e.size;
+    out[p + 1] = e.size >= 256 ? 0 : e.size;
+    out[p + 2] = 0; // color count
+    out[p + 3] = 0; // reserved
+    dv.setUint16(p + 4, 1, true);            // planes
+    dv.setUint16(p + 6, 32, true);           // bit count
+    dv.setUint32(p + 8, e.data.length, true); // bytes in resource
+    dv.setUint32(p + 12, off, true);          // image offset
+    out.set(e.data, off);
+    off += e.data.length;
+  }
+  return out;
+}
+</script>
+
+<!-- 界面逻辑 -->
+<script>
+(function () {
+  'use strict';
+
+  var TARGETS = [16, 24, 32, 48, 64, 128, 256];          // 要打包进 ico 的尺寸
+  var SUPPORTED = [16, 24, 32, 48, 64, 128, 256, 512, 1024]; // 接受的原图尺寸（512/1024 只作缩小源）
+  var MAX_SIDE = 1024;
+  var SUPPORT_TEXT = '16×16、24×24、32×32、48×48、64×64、128×128、256×256，以及 512×512、1024×1024 大图';
+  var PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+  var pool = new Map(); // side -> { side, img, url, name }
+  var state = { enabled: new Set(TARGETS), ico: null };
+  var regenSeq = 0;
+
+  var dropzone = document.getElementById('dropzone');
+  var fileInput = document.getElementById('fileInput');
+  var warningsEl = document.getElementById('warnings');
+  var poolGrid = document.getElementById('poolGrid');
+  var poolCount = document.getElementById('poolCount');
+  var overlay = document.getElementById('overlay');
+  var toastEl = document.getElementById('toast');
+  var summaryEl = document.getElementById('summary');
+  var missingHint = document.getElementById('missingHint');
+  var downloadBtn = document.getElementById('downloadBtn');
+  var filenameInput = document.getElementById('filename');
+  var sizeList = document.getElementById('sizeList');
+  var rows = {};
+
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(2) + ' MB';
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function shortName(n) {
+    return n.length > 28 ? n.slice(0, 12) + '…' + n.slice(-10) : n;
+  }
+
+  function loadImage(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode failed')); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- 尺寸列表 ---------- */
+  TARGETS.forEach(function (size) {
+    var row = document.createElement('div');
+    row.className = 'size-row';
+    row.innerHTML =
+      '<input type="checkbox" aria-label="包含 ' + size + '×' + size + '">' +
+      '<span class="size-label">' + size + '×' + size + '</span>' +
+      '<span class="size-thumb"></span>' +
+      '<span class="size-src"></span>';
+    sizeList.appendChild(row);
+    var cb = row.querySelector('input');
+    cb.addEventListener('change', function () {
+      if (cb.checked) state.enabled.add(size); else state.enabled.delete(size);
+      regenerate();
+    });
+    rows[size] = {
+      row: row,
+      cb: cb,
+      thumb: row.querySelector('.size-thumb'),
+      src: row.querySelector('.size-src')
+    };
+  });
+
+  /* ---------- 警告区 ---------- */
+  function setWarnings(list) {
+    warningsEl.innerHTML = '';
+    list.forEach(function (w) {
+      var box = document.createElement('div');
+      box.className = 'alert';
+      box.setAttribute('role', 'alert');
+
+      var icon = document.createElement('span');
+      icon.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.6"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></svg>';
+      box.appendChild(icon.firstChild);
+
+      var body = document.createElement('div');
+      body.className = 'alert-body';
+      var t = document.createElement('p');
+      t.className = 'alert-title';
+      t.textContent = w.title;
+      body.appendChild(t);
+      if (w.sub) {
+        var s = document.createElement('p');
+        s.className = 'alert-sub';
+        s.textContent = w.sub;
+        body.appendChild(s);
+      }
+      box.appendChild(body);
+
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'alert-x';
+      x.setAttribute('aria-label', '关闭警告');
+      x.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      x.addEventListener('click', function () { box.remove(); });
+      box.appendChild(x);
+
+      warningsEl.appendChild(box);
+    });
+  }
+
+  /* ---------- 校验并加入图片池 ---------- */
+  async function validateAndAdd(file) {
+    var name = shortName(file.name || '未命名.png');
+
+    var u8;
+    try {
+      u8 = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    } catch (err) {
+      return { warn: { title: '“' + name + '” 读取失败', sub: '请重试，或换一个文件。' } };
+    }
+    var isPng = u8.length >= 8;
+    for (var k = 0; k < 8 && isPng; k++) {
+      if (u8[k] !== PNG_SIG[k]) isPng = false;
+    }
+    if (!isPng) {
+      return { warn: { title: '“' + name + '” 不是 PNG 文件', sub: '这里只接受 PNG 图片。' } };
+    }
+
+    var url = URL.createObjectURL(file);
+    var img;
+    try {
+      img = await loadImage(url);
+    } catch (err) {
+      URL.revokeObjectURL(url);
+      return { warn: { title: '“' + name + '” 无法解析为图片', sub: '文件可能已损坏。' } };
+    }
+    var w = img.naturalWidth;
+    var h = img.naturalHeight;
+    if (!w || !h) {
+      URL.revokeObjectURL(url);
+      return { warn: { title: '“' + name + '” 无法读取尺寸', sub: '' } };
+    }
+
+    if (w !== h) {
+      URL.revokeObjectURL(url);
+      return { warn: { title: '“' + name + '” 尺寸不对：' + w + '×' + h + ' 不是正方形', sub: '图标必须是正方形，请裁剪后再拖入。' } };
+    }
+    if (w > MAX_SIDE) {
+      URL.revokeObjectURL(url);
+      return { warn: { title: '“' + name + '” 尺寸过大：' + w + '×' + w, sub: '最大支持 1024×1024。' } };
+    }
+    if (SUPPORTED.indexOf(w) < 0) {
+      URL.revokeObjectURL(url);
+      return { warn: { title: '“' + name + '” 尺寸不对：' + w + '×' + w, sub: '支持 ' + SUPPORT_TEXT + '。' } };
+    }
+
+    var replaced = pool.has(w);
+    if (replaced) {
+      var old = pool.get(w);
+      if (old.url) URL.revokeObjectURL(old.url);
+    }
+    pool.set(w, { side: w, img: img, url: url, name: file.name });
+    return { size: w, replaced: replaced };
+  }
+
+  async function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var warns = [];
+    var replaced = [];
+    for (var i = 0; i < files.length; i++) {
+      var r = await validateAndAdd(files[i]);
+      if (r.warn) warns.push(r.warn);
+      else if (r.replaced) replaced.push(r.size);
+    }
+    setWarnings(warns);
+    if (replaced.length) {
+      toast('已替换 ' + replaced.map(function (s) { return s + '×' + s; }).join('、') + ' 的图片');
+    }
+    renderPool();
+    regenerate();
+  }
+
+  function removeImage(side) {
+    var item = pool.get(side);
+    if (!item) return;
+    if (item.url) URL.revokeObjectURL(item.url);
+    pool.delete(side);
+    renderPool();
+    regenerate();
+  }
+
+  /* ---------- 来源规则 ----------
+     目标尺寸 T：在所有「边长 ≥ T」的图里，挑边长最小的那张。
+     也就是：有原图用原图；没有就用比它大的图里最小的；小图绝不放大。
+  */
+  function resolveSource(target) {
+    var best = null;
+    pool.forEach(function (item) {
+      if (item.side >= target && (best === null || item.side < best.side)) best = item;
+    });
+    return best;
+  }
+
+  function suppliedTargets(side) {
+    return TARGETS.filter(function (t) {
+      var s = resolveSource(t);
+      return !!s && s.side === side;
+    });
+  }
+
+  /* ---------- 图片卡片 ---------- */
+  function renderPool() {
+    var sides = Array.from(pool.keys()).sort(function (a, b) { return a - b; });
+    poolCount.textContent = sides.length + ' 张';
+    dropzone.classList.toggle('compact', sides.length > 0);
+    poolGrid.innerHTML = '';
+
+    if (!sides.length) {
+      var ph = document.createElement('div');
+      ph.className = 'pool-empty';
+      ph.textContent = '还没有图片。拖入一张 256×256 或更大的图，就能直接生成全套 7 个尺寸。';
+      poolGrid.appendChild(ph);
+      return;
+    }
+
+    sides.forEach(function (side) {
+      var item = pool.get(side);
+      var used = suppliedTargets(side);
+
+      var card = document.createElement('article');
+      card.className = 'img-card';
+      card.dataset.size = side;
+
+      var thumb = document.createElement('div');
+      thumb.className = 'thumb';
+      var im = document.createElement('img');
+      im.src = item.url;
+      im.alt = item.name;
+      thumb.appendChild(im);
+
+      var info = document.createElement('div');
+      info.className = 'card-info';
+
+      var top = document.createElement('div');
+      top.className = 'card-top';
+      var dim = document.createElement('span');
+      dim.className = 'card-dim';
+      dim.textContent = side + ' × ' + side;
+      var role = document.createElement('span');
+      role.className = 'card-role ' + (side > 256 ? 'role-src' : 'role-icon');
+      role.textContent = side > 256 ? '大图源' : '图标尺寸';
+      top.appendChild(dim);
+      top.appendChild(role);
+
+      var nm = document.createElement('p');
+      nm.className = 'card-name';
+      nm.textContent = item.name;
+      nm.title = item.name;
+
+      var use = document.createElement('p');
+      use.className = 'card-use' + (used.length ? '' : ' unused');
+      if (used.length) {
+        use.textContent = '用于 ' + used.join(' / ');
+        use.title = '当前由它提供：' + used.map(function (t) { return t + '×' + t; }).join('、');
+      } else {
+        use.textContent = '暂未用到';
+        use.title = '已有更小的图片负责这些尺寸，这张暂时用不上';
+      }
+
+      info.appendChild(top);
+      info.appendChild(nm);
+      info.appendChild(use);
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'remove';
+      rm.setAttribute('aria-label', '移除 ' + side + '×' + side + ' 图片');
+      rm.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      rm.addEventListener('click', function () { removeImage(side); });
+
+      card.appendChild(thumb);
+      card.appendChild(info);
+      card.appendChild(rm);
+      poolGrid.appendChild(card);
+    });
+  }
+
+  /* ---------- 缩放渲染（正方形原图 → 目标尺寸） ---------- */
+  function renderSquare(img, side, target) {
+    function make(cw, ch) {
+      var c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      var ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      return c;
+    }
+    var cur = make(side, side);
+    cur.getContext('2d').drawImage(img, 0, 0, side, side);
+    // 逐级减半，缩小更干净
+    while (cur.width > target * 2) {
+      var half = Math.max(target, Math.floor(cur.width / 2));
+      var next = make(half, half);
+      next.getContext('2d').drawImage(cur, 0, 0, half, half);
+      cur = next;
+    }
+    var out = make(target, target);
+    out.getContext('2d').drawImage(cur, 0, 0, target, target);
+    return out;
+  }
+
+  function canvasToPngBytes(canvas) {
+    return new Promise(function (resolve, reject) {
+      canvas.toBlob(function (blob) {
+        if (!blob) { reject(new Error('PNG 编码失败')); return; }
+        blob.arrayBuffer().then(function (buf) {
+          resolve(new Uint8Array(buf));
+        }, reject);
+      }, 'image/png');
+    });
+  }
+
+  /* ---------- 尺寸行渲染 ---------- */
+  function renderRow(it) {
+    var r = rows[it.size];
+    var hasSrc = !!it.src;
+    r.cb.disabled = !hasSrc;
+    r.cb.checked = hasSrc && state.enabled.has(it.size);
+    r.row.classList.toggle('off', !r.cb.checked);
+    r.thumb.innerHTML = '';
+    if (it.canvas) {
+      var shown = Math.min(it.size, 52);
+      it.canvas.style.width = shown + 'px';
+      it.canvas.style.height = shown + 'px';
+      r.thumb.appendChild(it.canvas);
+    } else {
+      var d = document.createElement('span');
+      d.className = 'none';
+      d.textContent = '—';
+      r.thumb.appendChild(d);
+    }
+    if (hasSrc) {
+      if (it.src.side === it.size) {
+        r.src.textContent = '原图 ' + it.size + '×' + it.size;
+        r.src.className = 'size-src src-exact';
+      } else {
+        r.src.textContent = '由 ' + it.src.side + '×' + it.src.side + ' 缩小';
+        r.src.className = 'size-src src-scaled';
+      }
+    } else {
+      r.src.textContent = '缺少来源';
+      r.src.className = 'size-src src-miss';
+    }
+  }
+
+  /* ---------- 重新生成 ---------- */
+  async function regenerate() {
+    var seq = ++regenSeq;
+    var items = [];
+
+    for (var a = 0; a < TARGETS.length; a++) {
+      var size = TARGETS[a];
+      var src = resolveSource(size);
+      if (!src) {
+        items.push({ size: size, src: null, canvas: null });
+        continue;
+      }
+      var canvas = renderSquare(src.img, src.side, size);
+      items.push({ size: size, src: src, canvas: canvas });
+    }
+
+    var entries = [];
+    for (var b = 0; b < items.length; b++) {
+      var it = items[b];
+      if (!it.canvas || !state.enabled.has(it.size)) continue;
+      var data;
+      try {
+        if (it.size === 256) {
+          data = await canvasToPngBytes(it.canvas); // 256 用 PNG 压缩，体积小
+        } else {
+          var ctx = it.canvas.getContext('2d');
+          data = encodeBmpDib(ctx.getImageData(0, 0, it.size, it.size), it.size);
+        }
+      } catch (err) {
+        if (seq !== regenSeq) return;
+        state.ico = null;
+        summaryEl.textContent = '生成失败：' + (err && err.message ? err.message : '未知错误');
+        downloadBtn.disabled = true;
+        return;
+      }
+      if (seq !== regenSeq) return;
+      entries.push({ size: it.size, data: data });
+    }
+    if (seq !== regenSeq) return;
+
+    items.forEach(renderRow);
+
+    var missing = items.filter(function (x) { return !x.src; }).map(function (x) { return x.size; });
+    if (missing.length && pool.size > 0) {
+      var maxMissing = Math.max.apply(null, missing);
+      missingHint.textContent = '还缺 ' + missing.map(function (t) { return t + '×' + t; }).join('、') +
+        ' 的来源，再拖入一张 ' + maxMissing + '×' + maxMissing + ' 或更大的图就能补齐。';
+      missingHint.classList.add('show');
+    } else {
+      missingHint.classList.remove('show');
+    }
+
+    if (pool.size === 0) {
+      state.ico = null;
+      summaryEl.textContent = '先拖入图片，才能开始打包';
+      downloadBtn.disabled = true;
+      return;
+    }
+    if (!entries.length) {
+      state.ico = null;
+      summaryEl.textContent = '请至少勾选一个尺寸';
+      downloadBtn.disabled = true;
+      return;
+    }
+    var ico = buildIco(entries);
+    state.ico = ico;
+    summaryEl.textContent = '已打包 ' + entries.length + ' 个尺寸 · 文件约 ' + fmtBytes(ico.length) +
+      (missing.length ? ' · 缺 ' + missing.length + ' 个尺寸' : '');
+    downloadBtn.disabled = false;
+  }
+
+  /* ---------- 下载 ---------- */
+  downloadBtn.addEventListener('click', function () {
+    if (!state.ico) return;
+    var base = (filenameInput.value || '').trim().replace(/\.ico$/i, '');
+    base = base.replace(/[\\/:*?"<>|]/g, '_');
+    if (!base) base = 'icon';
+    var name = base + '.ico';
+    var blob = new Blob([state.ico], { type: 'image/x-icon' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('已生成 ' + name + ' · ' + fmtBytes(state.ico.length));
+  });
+
+  filenameInput.addEventListener('blur', function () {
+    var v = (filenameInput.value || '').trim().replace(/\.ico$/i, '');
+    filenameInput.value = v || 'icon';
+  });
+
+  /* ---------- 点击 / 键盘 / 文件选择 ---------- */
+  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  fileInput.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(fileInput.files || []);
+    fileInput.value = '';
+    handleFiles(files);
+  });
+
+  /* ---------- 拖拽 ---------- */
+  function hasFiles(e) {
+    var dt = e.dataTransfer;
+    if (!dt || !dt.types) return false;
+    for (var k = 0; k < dt.types.length; k++) {
+      if (dt.types[k] === 'Files') return true;
+    }
+    return false;
+  }
+
+  var dragDepth = 0;
+  window.addEventListener('dragenter', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    overlay.classList.add('show');
+  });
+  window.addEventListener('dragover', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave', function (e) {
+    var outside = e.clientX <= 0 || e.clientY <= 0 ||
+      e.clientX >= window.innerWidth || e.clientY >= window.innerHeight;
+    if (outside) {
+      dragDepth = 0;
+      overlay.classList.remove('show');
+      return;
+    }
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) overlay.classList.remove('show');
+  });
+  window.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    overlay.classList.remove('show');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  renderPool();
+  regenerate();
+})();
+</script>
+</body>
+</html>
