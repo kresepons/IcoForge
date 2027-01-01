@@ -128,7 +128,7 @@ app/
     Program.cs            桌面壳：窗口、下载另存为、--selftest 自检入口
     app.ico               应用图标（16~256 七个尺寸）
     gen_app_icon.py       图标生成脚本（Pillow，可复现 icon.png / app.ico）
-icon.png                  README 品牌图标
+icon.png / icon-16.png / icon-24.png   品牌图标（256 缩小版；16、24 为原生重绘，避免缩小发糊）
 LICENSE                   MIT 许可证
 README.md                 本说明
 ```
