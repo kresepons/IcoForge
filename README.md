@@ -39,6 +39,13 @@ _✨ 拖入 PNG → 小尺寸优先 → 自动补齐七个尺寸，打包成一�
 > [!NOTE]
 > 大图硬缩到 16×16、24×24 时细节会糊成色块。想要清晰的小尺寸图标，最好单独拖入专门绘制的 16×16、24×24 小图，IcoForge 会自动优先采用它们；不提供也能生成，只是效果打折。
 
+<p align="center">
+  <img src="demo/compare.gif" width="560" alt="16px 的两种来源对比：由 256 缩小 vs 独立绘制" />
+</p>
+<p align="center">
+  <sub>为什么建议单独提供小图？—— 上图左列全部由更大一档直接缩小（与 IcoForge 的缩小算法一致），右列按该尺寸独立重绘。可交互版见 <a href="demo/demo.html">demo/demo.html</a>。</sub>
+</p>
+
 ## 即刻开始
 
 > [!TIP]
@@ -129,6 +136,12 @@ app/
     app.ico               应用图标（16~256 七个尺寸）
     gen_app_icon.py       图标生成脚本（Pillow，可复现 icon.png / app.ico）
 icon.png / icon-16.png / icon-24.png   品牌图标（256 缩小版；16、24 为原生重绘，避免缩小发糊）
+demo/
+    gen_demo.py           演示素材与对比 GIF 生成脚本（Pillow）
+    compare.gif           16px 来源对比动图（README 简介 所用）
+    demo.html             可交互的尺寸对比页
+    sun-256.png           演示主题原图（琥珀太阳）
+    from-large/ native/   两套 16~256 演示 PNG（缩小版 / 独立重绘版）
 LICENSE                   MIT 许可证
 README.md                 本说明
 ```
