@@ -51,6 +51,13 @@ _✨ 拖入 PNG → 小尺寸优先 → 自动补齐七个尺寸，打包成一�
 > [!TIP]
 > 双击即用，不需要安装；网页版把 `ico-generator.html` 存下来随时能开，两者功能完全一致。
 
+<p align="center">
+  <img src="demo/usage.gif" width="760" alt="IcoForge 使用流程演示" />
+</p>
+<p align="center">
+  <sub>完整流程实拍（网页版与桌面版界面一致）：拖入大图自动补齐 → 独立小图优先 → 尺寸校验警告 → 勾选与命名 → 生成下载。静态分步图见 <a href="demo/usage-steps.png">demo/usage-steps.png</a>。</sub>
+</p>
+
 1. 打开 [Releases](https://github.com/kresepons/IcoForge/releases/latest)，下载 `IcoGenerator.exe` 到任意目录；网页版可另存仓库里的 `ico-generator.html`。
 2. 双击运行，把 PNG 拖进窗口顶部的拖放区：可以只拖一张 1024×1024 大图，也可以把成套小图（16 / 24 / 32 / 48 / 64 / 128 / 256）一起拖进来。
 3. 右侧实时预览每个尺寸的缩略图与来源（`原图 N×N` / `由 N×N 缩小` / `缺少来源`），在卡片上还能看到每张图「用于 …」或「暂未用到」，按需取消勾选某些尺寸。
@@ -142,6 +149,9 @@ demo/
     demo.html             可交互的尺寸对比页
     sun-256.png           演示主题原图（琥珀太阳）
     from-large/ native/   两套 16~256 演示 PNG（缩小版 / 独立重绘版）
+    usage.gif             使用流程演示动图（README 即刻开始 所用）
+    usage-steps.png       使用流程静态分步图（2×2）
+    gen_usage_gif.py      使用演示生成脚本（Playwright 驱动真实页面截图）
 LICENSE                   MIT 许可证
 README.md                 本说明
 ```
